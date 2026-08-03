@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSI Sales Commission Voucher</title>
+<!--
+  CSI Sales Commission Voucher Tool
+  Copyright (c) 2025 Joe Pavliscak
+  All rights reserved.
+
+  Permission is granted to use and modify this HTML/CSS/JS for personal
+  or internal business purposes, provided this notice remains intact.
+  Redistribution, resale, or sublicensing of this code or derivative
+  works without explicit written permission from the copyright holder
+  is prohibited.
+
+  For commercial licensing, contact: joe.pavliscak@gmail.com
+-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+:root{
+  --primary-bg:#1a1e2e;
+  --card-bg:#232741;
+  --card-bg-2:#2a2f4d;
+  --input-bg:#1d2136;
+  --accent-blue:#4a9eff;
+  --accent-blue-dk:#2563eb;
+  --accent-green:#22c55e;
+  --accent-amber:#f59e0b;
+  --accent-red:#ef4444;
+  --text:#e8ecf5;
+  --text-dim:#9aa4bf;
+  --text-mute:#6b7594;
+  --border:#333a5c;
+  --border-focus:#4a9eff;
+  --radius:10px;
+  --shadow:0 4px 16px rgba(0,0,0,.35);
+}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--primary-bg);
+  color:var(--text);
+  line-height:1.55;
+  padding-bottom:140px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Header ---------- */
+.app-header{
+  background:linear-gradient(135deg,#1e2438 0%,#2b355c 100%);
+  border-bottom:1px solid var(--border);
+  padding:16px 20px;
+  position:sticky; top:0; z-index:60;
+  box-shadow:var(--shadow);
+}
+.header-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;}
+.brand-mark{
+  width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent-blue) 0%,var(--accent-blue-dk) 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:15px;letter-spacing:.5px;color:#fff;
+}
+.brand-text h1{font-size:17px;font-weight:700;letter-spacing:-.2px;line-height:1.2;}
+.brand-text p{font-size:11.5px;color:var(--text-dim);letter-spacing:.4px;text-transform:uppercase;}
+.header-spacer{flex:1;}
+.voucher-chip{
+  background:rgba(74,158,255,.12);border:1px solid rgba(74,158,255,.4);
+  color:var(--accent-blue);padding:6px 12px;border-radius:8px;
+  font-size:12px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+.header-btns{display:flex;gap:8px;}
+
+/* ---------- Progress ---------- */
+.progress-strip{background:var(--card-bg);border-bottom:1px solid var(--border);padding:10px 20px;position:sticky;top:77px;z-index:55;}
+.progress-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;}
+.progress-track{flex:1;height:6px;background:var(--input-bg);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-blue),var(--accent-green));transition:width .3s ease;}
+.progress-label{font-size:12px;color:var(--text-dim);white-space:nowrap;font-weight:600;}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1080px;margin:0 auto;padding:22px 20px;}
+.card{
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:var(--radius);margin-bottom:18px;overflow:hidden;
+}
+.card-head{
+  padding:14px 18px;background:var(--card-bg-2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.card-head .num{
+  width:24px;height:24px;border-radius:7px;background:rgba(74,158,255,.15);
+  color:var(--accent-blue);font-size:12px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.card-head h2{font-size:15px;font-weight:700;flex:1;}
+.pill-status{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 9px;border-radius:99px;}
+.st-todo{background:rgba(107,117,148,.2);color:var(--text-mute);}
+.st-ok{background:rgba(34,197,94,.15);color:var(--accent-green);}
+.card-body{padding:18px;}
+
+.row{display:grid;gap:14px;margin-bottom:14px;}
+.row:last-child{margin-bottom:0;}
+.c2{grid-template-columns:1fr 1fr;}
+.c3{grid-template-columns:1fr 1fr 1fr;}
+@media(max-width:720px){.c2,.c3{grid-template-columns:1fr;}}
+
+.fld label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:6px;letter-spacing:.2px;}
+.req{color:var(--accent-red);}
+.hint{font-size:11.5px;color:var(--text-mute);margin-top:5px;}
+input[type=text],input[type=date],input[type=number],select,textarea{
+  width:100%;background:var(--input-bg);border:1px solid var(--border);
+  color:var(--text);padding:11px 12px;border-radius:8px;font-size:14px;
+  font-family:inherit;transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--border-focus);box-shadow:0 0 0 3px rgba(74,158,255,.15);}
+input::placeholder,textarea::placeholder{color:#5a6382;}
+textarea{resize:vertical;min-height:110px;line-height:1.6;}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%239aa4bf' d='M6 8.5L1.5 4h9z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:11px;padding-right:32px;}
+.err{border-color:var(--accent-red)!important;box-shadow:0 0 0 3px rgba(239,68,68,.12)!important;}
+
+/* ---------- Choice pills ---------- */
+.choices{display:flex;flex-wrap:wrap;gap:8px;}
+.choice{
+  background:var(--input-bg);border:1px solid var(--border);color:var(--text-dim);
+  padding:10px 16px;border-radius:8px;font-size:13.5px;font-weight:600;
+  cursor:pointer;transition:all .15s;font-family:inherit;min-height:42px;
+}
+.choice:hover{border-color:var(--accent-blue);color:var(--text);}
+.choice.on{background:rgba(74,158,255,.16);border-color:var(--accent-blue);color:var(--accent-blue);}
+.choice:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px;}
+
+/* ---------- Buttons ---------- */
+.btn{
+  border:none;border-radius:8px;padding:11px 18px;font-size:13.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:filter .15s,transform .05s;
+  display:inline-flex;align-items:center;gap:7px;justify-content:center;min-height:42px;
+}
+.btn:hover{filter:brightness(1.12);}
+.btn:active{transform:translateY(1px);}
+.btn:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px;}
+.btn-primary{background:linear-gradient(135deg,var(--accent-blue) 0%,var(--accent-blue-dk) 100%);color:#fff;}
+.btn-green{background:var(--accent-green);color:#0b1a10;}
+.btn-ghost{background:var(--input-bg);border:1px solid var(--border);color:var(--text-dim);}
+.btn-ghost:hover{color:var(--text);border-color:var(--accent-blue);}
+.btn-sm{padding:7px 12px;font-size:12.5px;min-height:34px;}
+.btn-danger-ghost{background:transparent;border:1px solid rgba(239,68,68,.4);color:#f87171;}
+
+/* ---------- Line items ---------- */
+.items-head,.item-row{display:grid;grid-template-columns:1fr 150px 40px;gap:10px;align-items:center;}
+.items-head{padding:0 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mute);}
+.item-row{margin-bottom:10px;}
+@media(max-width:600px){
+  .items-head{display:none;}
+  .item-row{grid-template-columns:1fr 110px 40px;}
+}
+.icon-btn{
+  width:38px;height:38px;border-radius:8px;background:transparent;
+  border:1px solid var(--border);color:var(--text-mute);cursor:pointer;
+  font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.icon-btn:hover{border-color:var(--accent-red);color:#f87171;}
+
+.total-bar{
+  margin-top:14px;padding:14px 16px;background:var(--input-bg);
+  border:1px solid var(--border);border-radius:8px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+}
+.total-bar .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);font-weight:700;}
+.total-bar .val{font-size:22px;font-weight:800;color:var(--accent-green);font-variant-numeric:tabular-nums;}
+
+/* ---------- Snippets ---------- */
+.snippets{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.snip{
+  background:transparent;border:1px dashed var(--border);color:var(--text-mute);
+  padding:5px 10px;border-radius:99px;font-size:11.5px;cursor:pointer;font-family:inherit;
+}
+.snip:hover{border-color:var(--accent-blue);color:var(--accent-blue);border-style:solid;}
+
+/* ---------- Commission blocks ---------- */
+.comm-block{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;}
+.comm-block.muted{opacity:.5;}
+.comm-name{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.comm-name .who{font-size:14px;font-weight:700;}
+.comm-name .tag{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:rgba(74,158,255,.15);color:var(--accent-blue);}
+.comm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+@media(max-width:600px){.comm-grid{grid-template-columns:1fr;}}
+.calc-line{margin-top:11px;padding-top:11px;border-top:1px dashed var(--border);font-size:12.5px;color:var(--text-dim);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.calc-line b{color:var(--accent-green);font-size:15px;font-variant-numeric:tabular-nums;}
+
+.notice{
+  display:flex;gap:10px;padding:11px 13px;border-radius:8px;font-size:12.5px;
+  background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.25);color:#b9d5f7;
+}
+.notice.warn{background:rgba(245,158,11,.09);border-color:rgba(245,158,11,.3);color:#fcd995;}
+.notice.hide{display:none;}
+
+/* ---------- Signature ---------- */
+.sig-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;position:relative;overflow:hidden;}
+#sigPad{width:100%;height:150px;display:block;touch-action:none;cursor:crosshair;}
+.sig-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b6bdcc;font-size:13px;pointer-events:none;}
+.sig-ph.hide{display:none;}
+
+/* ---------- Validation ---------- */
+.validation{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);border-radius:var(--radius);padding:16px 18px;margin-bottom:18px;}
+.validation h3{font-size:14px;color:#f87171;margin-bottom:9px;}
+.validation ul{margin-left:18px;font-size:13px;color:#fca5a5;}
+.validation li{margin-bottom:4px;}
+.hidden{display:none!important;}
+
+/* ---------- Action bar ---------- */
+.actionbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:70;
+  background:rgba(26,30,46,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--border);padding:12px 20px;
+}
+.actionbar-inner{max-width:1080px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.autosave{font-size:11.5px;color:var(--text-mute);margin-right:auto;}
+
+/* ---------- Modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(10,12,20,.78);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6);}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.modal-head h3{font-size:16px;flex:1;}
+.modal-body{padding:20px;overflow-y:auto;}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:9px;justify-content:flex-end;}
+.list-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:7px;font-size:13.5px;}
+.list-item span{flex:1;}
+.sub-head{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--text-mute);font-weight:700;margin:18px 0 9px;}
+.sub-head:first-child{margin-top:0;}
+.add-row{display:flex;gap:8px;margin-top:8px;}
+.hist-item{padding:12px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.hist-item:hover{border-color:var(--accent-blue);}
+.hist-item .t{font-size:13.5px;font-weight:700;}
+.hist-item .m{font-size:11.5px;color:var(--text-mute);margin-top:2px;}
+.empty{text-align:center;padding:26px 16px;color:var(--text-mute);font-size:13px;}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#2a2f4d;border:1px solid var(--border);color:var(--text);
+  padding:12px 20px;border-radius:10px;font-size:13.5px;font-weight:600;
+  opacity:0;pointer-events:none;transition:all .25s;z-index:300;box-shadow:var(--shadow);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.good{border-color:var(--accent-green);}
+#toast.bad{border-color:var(--accent-red);}
+
+/* ---------- Lock screen ---------- */
+body.locked .app-header,
+body.locked .progress-strip,
+body.locked .wrap,
+body.locked .actionbar,
+body.locked .modal-bg { display:none !important; }
+
+.lock-screen{
+  position:fixed;inset:0;z-index:500;
+  background:radial-gradient(circle at 50% 0%,#2b355c 0%,#1a1e2e 62%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.lock-screen.hidden{display:none!important;}
+.lock-card{
+  width:100%;max-width:340px;text-align:center;
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:16px;padding:28px 24px 22px;box-shadow:0 24px 70px rgba(0,0,0,.55);
+}
+.lock-mark{
+  width:56px;height:56px;border-radius:16px;margin:0 auto 14px;
+  background:linear-gradient(135deg,var(--accent-blue) 0%,var(--accent-blue-dk) 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:18px;letter-spacing:.5px;color:#fff;
+}
+.lock-card h2{font-size:16px;font-weight:700;letter-spacing:-.2px;}
+.lock-sub{font-size:12.5px;color:var(--text-dim);margin-top:4px;}
+.pin-dots{display:flex;gap:9px;justify-content:center;margin:20px 0 6px;min-height:16px;}
+.pin-dot{width:12px;height:12px;border-radius:50%;background:var(--accent-blue);}
+.pin-dot.empty{background:transparent;border:1.5px solid var(--border);}
+.pin-msg{font-size:12px;min-height:18px;color:var(--text-mute);margin-bottom:12px;}
+.pin-msg.bad{color:#f87171;font-weight:600;}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px;}
+.key{
+  background:var(--input-bg);border:1px solid var(--border);color:var(--text);
+  height:52px;border-radius:10px;font-size:19px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:background .12s,border-color .12s;
+}
+.key:hover{background:var(--card-bg-2);border-color:var(--accent-blue);}
+.key:active{background:rgba(74,158,255,.2);}
+.key.util{font-size:13px;font-weight:700;color:var(--text-dim);}
+.key:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px;}
+.lock-foot{font-size:10.5px;color:var(--text-mute);margin-top:16px;letter-spacing:.3px;}
+.user-chip{
+  display:flex;align-items:center;gap:7px;background:rgba(34,197,94,.1);
+  border:1px solid rgba(34,197,94,.35);color:#7ee2a8;
+  padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;
+}
+.user-chip .role{font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;opacity:.75;}
+
+/* ---------- User admin ---------- */
+.user-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:7px;}
+.user-item .info{flex:1;min-width:0;}
+.user-item .nm{font-size:13.5px;font-weight:700;}
+.user-item .meta{font-size:11px;color:var(--text-mute);margin-top:1px;}
+.badge{font-size:9.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:99px;}
+.badge.admin{background:rgba(245,158,11,.16);color:var(--accent-amber);}
+.badge.rep{background:rgba(74,158,255,.15);color:var(--accent-blue);}
+.user-form{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:10px;}
+.user-form .row{margin-bottom:11px;}
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);cursor:pointer;}
+.chk input{width:auto;}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+</style>
+</head>
+<body class="locked">
+
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-mark">CSI</div>
+    <h2>Sales Commission Voucher</h2>
+    <p class="lock-sub" id="lockSub">Enter your PIN to continue</p>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="pin-msg" id="pinMsg"></div>
+    <div class="keypad" id="keypad">
+      <button type="button" class="key" data-k="1">1</button>
+      <button type="button" class="key" data-k="2">2</button>
+      <button type="button" class="key" data-k="3">3</button>
+      <button type="button" class="key" data-k="4">4</button>
+      <button type="button" class="key" data-k="5">5</button>
+      <button type="button" class="key" data-k="6">6</button>
+      <button type="button" class="key" data-k="7">7</button>
+      <button type="button" class="key" data-k="8">8</button>
+      <button type="button" class="key" data-k="9">9</button>
+      <button type="button" class="key util" data-k="clear">Clear</button>
+      <button type="button" class="key" data-k="0">0</button>
+      <button type="button" class="key util" data-k="back">Back</button>
+    </div>
+    <button class="btn btn-primary" id="pinSubmit" style="width:100%" onclick="submitPin()" disabled>Unlock</button>
+    <div class="lock-foot">Card Systems Incorporated · internal use only</div>
+  </div>
+</div>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand" id="brandTap">
+      <div class="brand-mark">CSI</div>
+      <div class="brand-text">
+        <h1>Sales Commission Voucher</h1>
+        <p>Card Systems Incorporated</p>
+      </div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="user-chip" id="userChip"><span id="userChipName">—</span><span class="role" id="userChipRole"></span></div>
+    <div class="voucher-chip" id="voucherId">CV-—</div>
+    <div class="header-btns">
+      <button class="btn btn-ghost btn-sm" onclick="openHistory()">History</button>
+      <button class="btn btn-ghost btn-sm" onclick="openSettings()">Settings</button>
+      <button class="btn btn-ghost btn-sm" onclick="newVoucher()">New</button>
+      <button class="btn btn-ghost btn-sm" onclick="lockApp()">Lock</button>
+    </div>
+  </div>
+</header>
+
+<div class="progress-strip">
+  <div class="progress-inner">
+    <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+    <div class="progress-label" id="progLabel">0 of 6 sections done</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="validation hidden" id="validationBox">
+    <h3>Finish these before generating the voucher</h3>
+    <ul id="validationList"></ul>
+  </div>
+
+  <!-- 1 — Voucher basics -->
+  <section class="card">
+    <div class="card-head"><div class="num">1</div><h2>Voucher basics</h2><span class="pill-status st-todo" id="st1">Incomplete</span></div>
+    <div class="card-body">
+      <div class="row c2">
+        <div class="fld">
+          <label>Date <span class="req">*</span></label>
+          <input type="date" id="vDate">
+        </div>
+        <div class="fld">
+          <label>Voucher prepared by <span class="req">*</span></label>
+          <input type="text" id="preparedBy" list="preparerList" placeholder="Your name" autocomplete="off">
+          <datalist id="preparerList"></datalist>
+        </div>
+      </div>
+      <div class="row c2">
+        <div class="fld">
+          <label>Business name <span class="req">*</span></label>
+          <input type="text" id="businessName" list="businessList" placeholder="Merchant / DBA name" autocomplete="off">
+          <datalist id="businessList"></datalist>
+        </div>
+        <div class="fld">
+          <label>Account status <span class="req">*</span></label>
+          <div class="choices" id="acctStatus">
+            <button type="button" class="choice" data-val="New">New</button>
+            <button type="button" class="choice" data-val="Current">Current</button>
+            <button type="button" class="choice" data-val="Returning">Returning</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 — Salespeople -->
+  <section class="card">
+    <div class="card-head"><div class="num">2</div><h2>Who gets paid</h2><span class="pill-status st-todo" id="st2">Incomplete</span></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="fld">
+          <label>Primary salesperson <span class="req">*</span></label>
+          <input type="text" id="primarySales" list="salesList" placeholder="Start typing a name" autocomplete="off" oninput="syncCommissionNames()">
+          <datalist id="salesList"></datalist>
+          <div class="hint">Names come from your roster — add people under <strong>Roster</strong> in the header.</div>
+        </div>
+      </div>
+      <div class="row c2" id="coRow1" style="display:none;">
+        <div class="fld">
+          <label>Co-salesperson</label>
+          <input type="text" id="co1Sales" list="salesList" placeholder="Name" autocomplete="off" oninput="syncCommissionNames()">
+        </div>
+        <div class="fld" id="coRow2Inner" style="display:none;">
+          <label>Co-salesperson</label>
+          <input type="text" id="co2Sales" list="salesList" placeholder="Name" autocomplete="off" oninput="syncCommissionNames()">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <button class="btn btn-ghost btn-sm" id="addCoBtn" onclick="addCoSalesperson()">+ Add co-salesperson</button>
+          <button class="btn btn-ghost btn-sm hidden" id="removeCoBtn" onclick="removeCoSalesperson()">Remove last</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 — Lead source -->
+  <section class="card">
+    <div class="card-head"><div class="num">3</div><h2>Initial point of contact</h2><span class="pill-status st-todo" id="st3">Incomplete</span></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="fld">
+          <label>How did this lead reach us? <span class="req">*</span></label>
+          <div class="choices" id="contactSource">
+            <button type="button" class="choice" data-val="Incoming phone call">Incoming phone call</button>
+            <button type="button" class="choice" data-val="Telemarketing">Telemarketing</button>
+            <button type="button" class="choice" data-val="Email">Email</button>
+            <button type="button" class="choice" data-val="Referral">Referral</button>
+            <button type="button" class="choice" data-val="Other">Other</button>
+          </div>
+        </div>
+      </div>
+      <div class="row hidden" id="sourceDetailRow">
+        <div class="fld">
+          <label id="sourceDetailLabel">Referral source <span class="req">*</span></label>
+          <input type="text" id="sourceDetail" placeholder="Who referred them?">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 — The sale -->
+  <section class="card">
+    <div class="card-head"><div class="num">4</div><h2>The sale</h2><span class="pill-status st-todo" id="st4">Incomplete</span></div>
+    <div class="card-body">
+      <div class="row c2">
+        <div class="fld">
+          <label>Date sold <span class="req">*</span></label>
+          <input type="date" id="dateSold">
+        </div>
+        <div class="fld">
+          <label>Invoice / order reference</label>
+          <input type="text" id="orderRef" placeholder="Optional — IRIS lead or invoice #">
+        </div>
+      </div>
+
+      <div class="fld" style="margin-bottom:6px;"><label>Product / service sold <span class="req">*</span></label></div>
+      <div class="items-head"><div>Description</div><div>Cost</div><div></div></div>
+      <div id="itemsContainer"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addItem()">+ Add line</button>
+
+      <div class="total-bar">
+        <div class="lbl">Total sale cost</div>
+        <div class="val" id="saleTotal">$0.00</div>
+      </div>
+
+      <div class="row" style="margin-top:18px;">
+        <div class="fld">
+          <label>Narrative — briefly describe the sale <span class="req">*</span></label>
+          <textarea id="narrative" placeholder="What was sold, why they bought, anything the approver needs to know."></textarea>
+          <div class="snippets" id="snippets"></div>
+          <div class="hint" id="narrativeCount">0 characters</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 — Commission -->
+  <section class="card">
+    <div class="card-head"><div class="num">5</div><h2>Projected commission</h2><span class="pill-status st-todo" id="st5">Incomplete</span></div>
+    <div class="card-body">
+      <div class="row c2" style="margin-bottom:16px;">
+        <div class="fld">
+          <label>Commission basis</label>
+          <input type="number" id="commBasis" step="0.01" min="0" placeholder="0.00" oninput="basisEdited=true;recalcCommission();">
+          <div class="hint">Defaults to the sale total. Override it if commission is paid on a different number.</div>
+        </div>
+        <div class="fld">
+          <label>&nbsp;</label>
+          <button class="btn btn-ghost" style="width:100%" onclick="resetBasis()">Reset to sale total</button>
+        </div>
+      </div>
+
+      <div id="commBlocks"></div>
+
+      <div class="notice warn hide" id="splitWarn">
+        <span>⚠</span><span id="splitWarnText"></span>
+      </div>
+
+      <div class="total-bar">
+        <div class="lbl">Total projected payout</div>
+        <div class="val" id="payoutTotal">$0.00</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 — IRIS notes + signature -->
+  <section class="card">
+    <div class="card-head"><div class="num">6</div><h2>IRIS notes &amp; signature</h2><span class="pill-status st-todo" id="st6">Incomplete</span></div>
+    <div class="card-body">
+      <div class="notice" style="margin-bottom:16px;">
+        <span>ℹ</span><span>Paste your IRIS notes here and they'll print as an attached page on the voucher — no separate printout needed.</span>
+      </div>
+      <div class="row">
+        <div class="fld">
+          <label>IRIS notes (optional)</label>
+          <textarea id="irisNotes" placeholder="Paste the lead / opportunity notes from IRIS." style="min-height:130px;"></textarea>
+        </div>
+      </div>
+      <div class="row c2">
+        <div class="fld">
+          <label>Employee signature <span class="req">*</span></label>
+          <div class="sig-wrap">
+            <canvas id="sigPad"></canvas>
+            <div class="sig-ph" id="sigPlaceholder">Sign here with your mouse or finger</div>
+          </div>
+          <div style="margin-top:9px;"><button class="btn btn-ghost btn-sm" onclick="clearSignature()">Clear signature</button></div>
+        </div>
+        <div class="fld">
+          <label>Printed name <span class="req">*</span></label>
+          <input type="text" id="sigName" list="salesList" placeholder="Type your full name" autocomplete="off">
+          <label style="margin-top:14px;">Signed date</label>
+          <input type="date" id="sigDate">
+          <div class="hint" style="margin-top:12px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text-dim);font-size:12.5px;">
+              <input type="checkbox" id="fillableApproval" checked style="width:auto;">
+              Add fillable approval boxes to the PDF (for emailing instead of printing)
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="actionbar">
+  <div class="actionbar-inner">
+    <div class="autosave" id="autosaveNote">Draft saves automatically</div>
+    <button class="btn btn-ghost" onclick="copySummary()">Copy summary</button>
+    <button class="btn btn-ghost" onclick="printVoucher()">Print</button>
+    <button class="btn btn-primary" onclick="generatePDF(false)">Download PDF</button>
+  </div>
+</div>
+
+<!-- Roster modal -->
+<div class="modal-bg hidden" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Settings</h3><button class="icon-btn" onclick="closeSettings()">×</button></div>
+    <div class="modal-body">
+
+      <div id="usersSection" class="hidden">
+        <div class="sub-head">PINs &amp; access <span class="badge admin" style="margin-left:6px;">Admin only</span></div>
+        <div id="userList"></div>
+        <div class="user-form" id="userForm">
+          <div class="row"><div class="fld">
+            <label>Name <span class="req">*</span></label>
+            <input type="text" id="uName" placeholder="Name as it should print on the voucher">
+          </div></div>
+          <div class="row c2">
+            <div class="fld">
+              <label>PIN <span class="req">*</span></label>
+              <input type="password" id="uPin" inputmode="numeric" maxlength="8" placeholder="4–8 digits" autocomplete="new-password">
+            </div>
+            <div class="fld">
+              <label>Confirm PIN <span class="req">*</span></label>
+              <input type="password" id="uPin2" inputmode="numeric" maxlength="8" placeholder="Re-enter" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="row c2">
+            <div class="fld">
+              <label>Access level</label>
+              <select id="uRole">
+                <option value="rep">Rep — can create vouchers</option>
+                <option value="admin">Admin — can manage PINs</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label>Default commission percent</label>
+              <input type="number" id="uPercent" step="0.01" min="0" placeholder="Optional">
+            </div>
+          </div>
+          <div class="row">
+            <label class="chk"><input type="checkbox" id="uAutofill" checked> Fill "prepared by" and printed name with this name</label>
+          </div>
+          <div class="row" style="margin-bottom:0;">
+            <label class="chk"><input type="checkbox" id="uIsRep"> Also fill in as the primary salesperson</label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            <button class="btn btn-primary btn-sm" id="uSaveBtn" onclick="saveUser()">Add person</button>
+            <button class="btn btn-ghost btn-sm hidden" id="uCancelBtn" onclick="resetUserForm()">Cancel edit</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-head">My PIN</div>
+      <div class="user-form">
+        <div class="row c2">
+          <div class="fld">
+            <label>New PIN</label>
+            <input type="password" id="myPin" inputmode="numeric" maxlength="8" placeholder="4–8 digits" autocomplete="new-password">
+          </div>
+          <div class="fld">
+            <label>Confirm</label>
+            <input type="password" id="myPin2" inputmode="numeric" maxlength="8" placeholder="Re-enter" autocomplete="new-password">
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="changeMyPin()">Change my PIN</button>
+      </div>
+
+      <div class="sub-head">Salespeople</div>
+      <div id="salesRosterList"></div>
+      <div class="add-row">
+        <input type="text" id="newSalesName" placeholder="Add a salesperson" onkeydown="if(event.key==='Enter')addRoster('salespeople','newSalesName')">
+        <button class="btn btn-primary btn-sm" onclick="addRoster('salespeople','newSalesName')">Add</button>
+      </div>
+
+      <div class="sub-head">Voucher preparers</div>
+      <div id="prepRosterList"></div>
+      <div class="add-row">
+        <input type="text" id="newPrepName" placeholder="Add a preparer" onkeydown="if(event.key==='Enter')addRoster('preparers','newPrepName')">
+        <button class="btn btn-primary btn-sm" onclick="addRoster('preparers','newPrepName')">Add</button>
+      </div>
+
+      <div class="sub-head">Defaults</div>
+      <div class="fld" style="margin-bottom:12px;">
+        <label>Default preparer</label>
+        <input type="text" id="defaultPreparer" list="preparerList" placeholder="Pre-fills the prepared-by field">
+      </div>
+      <div class="fld">
+        <label>Default primary commission percent</label>
+        <input type="number" id="defaultPercent" step="0.01" min="0" placeholder="e.g. 10">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettingsFromModal()">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- History modal -->
+<div class="modal-bg hidden" id="historyModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Recent vouchers</h3><button class="icon-btn" onclick="closeHistory()">×</button></div>
+    <div class="modal-body"><div id="historyList"></div></div>
+    <div class="modal-foot">
+      <button class="btn btn-danger-ghost btn-sm" onclick="clearHistory()">Clear all</button>
+      <button class="btn btn-ghost" onclick="closeHistory()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   CSI Sales Commission Voucher — storage + state
+   ========================================================= */
+const LS = {
+  settings:'csi_commission_voucher_v1_settings',
+  draft:'csi_commission_voucher_v1_draft',
+  history:'csi_commission_voucher_v1_history',
+  users:'csi_commission_voucher_v1_users'
+};
+const SESSION_KEY = 'csi_commission_voucher_v1_session';
+
+/* =========================================================
+   Access control
+
+   This is a deterrent, not real security. The tool is a static
+   file: anyone who opens developer tools can read this code and
+   the stored hashes. It keeps casual visitors out of an
+   internally-branded form. It does not protect secrets — so do
+   not put anything in here you would mind a stranger reading.
+   ========================================================= */
+const PIN_SALT = 'CSI-CV-v1::';
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 60000;
+
+let users = [];
+let currentUser = null;
+let pinBuffer = '';
+let failCount = 0;
+let lockoutUntil = 0;
+let editingUserId = null;
+
+/* Dependency-free SHA-256 — identical output on file:// and https://,
+   where crypto.subtle is not always available. */
+function sha256(ascii){
+  function rr(v,a){ return (v>>>a) | (v<<(32-a)); }
+  var mp = Math.pow, maxWord = mp(2,32), i, j, result = '';
+  var words = [], asciiBitLength = ascii.length * 8;
+  var hash = sha256.h = sha256.h || [];
+  var k = sha256.k = sha256.k || [];
+  var primeCounter = k.length, isComposite = {};
+  for(var cand = 2; primeCounter < 64; cand++){
+    if(!isComposite[cand]){
+      for(i = 0; i < 313; i += cand) isComposite[i] = cand;
+      hash[primeCounter] = (mp(cand, .5) * maxWord) | 0;
+      k[primeCounter++] = (mp(cand, 1/3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while(ascii.length % 64 - 56) ascii += '\x00';
+  for(i = 0; i < ascii.length; i++){
+    j = ascii.charCodeAt(i);
+    if(j >> 8) return null;
+    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for(j = 0; j < words.length;){
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for(i = 0; i < 64; i++){
+      var w15 = w[i-15], w2 = w[i-2], a = hash[0], e = hash[4];
+      var t1 = hash[7] + (rr(e,6) ^ rr(e,11) ^ rr(e,25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i-16] + (rr(w15,7) ^ rr(w15,18) ^ (w15>>>3)) + w[i-7]
+        + (rr(w2,17) ^ rr(w2,19) ^ (w2>>>10))) | 0);
+      var t2 = (rr(a,2) ^ rr(a,13) ^ rr(a,22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash);
+      hash[4] = (hash[4] + t1) | 0;
+    }
+    for(i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for(i = 0; i < 8; i++){
+    for(j = 3; j + 1; j--){
+      var b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+function hashPin(pin){ return sha256(PIN_SALT + String(pin)); }
+
+const SEED_USERS = [{
+  id:'u_admin', name:'Admin',
+  pinHash:'1d93ff9800244129695f31be2906b235e1fdef5a31114f4026314429a6ea8915',
+  role:'admin', autofill:false, isRep:false, defaultPercent:''
+}];
+
+function loadUsers(){
+  try{
+    const raw = localStorage.getItem(LS.users);
+    users = raw ? JSON.parse(raw) : null;
+  }catch(e){ users = null; }
+  if(!Array.isArray(users) || !users.length){
+    users = JSON.parse(JSON.stringify(SEED_USERS));
+    saveUsers();
+  }
+}
+function saveUsers(){
+  try{ localStorage.setItem(LS.users, JSON.stringify(users)); }
+  catch(e){ toast('Could not save PINs — browser storage is blocked.','bad'); }
+}
+function findUserByPin(pin){
+  const h = hashPin(pin);
+  return users.find(u => u.pinHash === h) || null;
+}
+
+/* ---------- Lock screen ---------- */
+function renderPinDots(){
+  const n = pinBuffer.length;
+  const slots = Math.max(4, n);
+  let html = '';
+  for(let i = 0; i < slots; i++) html += `<span class="pin-dot${i < n ? '' : ' empty'}"></span>`;
+  $('pinDots').innerHTML = html;
+  $('pinSubmit').disabled = n < 4 || Date.now() < lockoutUntil;
+}
+function pinKey(k){
+  if(Date.now() < lockoutUntil) return;
+  if(k === 'clear') pinBuffer = '';
+  else if(k === 'back') pinBuffer = pinBuffer.slice(0, -1);
+  else if(/^\d$/.test(k) && pinBuffer.length < 8) pinBuffer += k;
+  setPinMsg('');
+  renderPinDots();
+}
+function setPinMsg(msg, bad){
+  const el = $('pinMsg');
+  el.textContent = msg || '';
+  el.className = 'pin-msg' + (bad ? ' bad' : '');
+}
+function submitPin(){
+  if(Date.now() < lockoutUntil) return;
+  if(pinBuffer.length < 4){ setPinMsg('PINs are at least 4 digits.', true); return; }
+  const u = findUserByPin(pinBuffer);
+  if(!u){
+    failCount++;
+    pinBuffer = ''; renderPinDots();
+    if(failCount >= MAX_ATTEMPTS){
+      lockoutUntil = Date.now() + LOCKOUT_MS;
+      failCount = 0;
+      startLockoutCountdown();
+    } else {
+      setPinMsg('That PIN was not recognized. ' + (MAX_ATTEMPTS - failCount) + ' left before a pause.', true);
+    }
+    return;
+  }
+  failCount = 0;
+  currentUser = u;
+  try{ sessionStorage.setItem(SESSION_KEY, u.id); }catch(e){ /* private mode — session just won't persist */ }
+  pinBuffer = ''; setPinMsg('');
+  unlockApp();
+}
+function startLockoutCountdown(){
+  const tick = () => {
+    const left = Math.ceil((lockoutUntil - Date.now()) / 1000);
+    if(left > 0){
+      setPinMsg('Too many tries. Wait ' + left + 's.', true);
+      renderPinDots();
+      setTimeout(tick, 500);
+    } else {
+      setPinMsg('');
+      renderPinDots();
+    }
+  };
+  tick();
+}
+function unlockApp(){
+  $('lockScreen').classList.add('hidden');
+  document.body.classList.remove('locked');
+  $('userChipName').textContent = currentUser.name;
+  $('userChipRole').textContent = currentUser.role === 'admin' ? 'Admin' : 'Rep';
+  if(!appStarted) startApp();
+  applyUserAutofill();
+}
+function lockApp(){
+  saveDraft(true);
+  currentUser = null;
+  pinBuffer = '';
+  try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  closeSettings(); closeHistory();
+  document.body.classList.add('locked');
+  $('lockScreen').classList.remove('hidden');
+  setPinMsg('Locked. Your draft is saved.');
+  renderPinDots();
+}
+function applyUserAutofill(){
+  if(!currentUser) return;
+  const fill = (id, val) => { const el = $(id); if(el && val && !el.value.trim()) el.value = val; };
+  if(currentUser.autofill !== false){
+    fill('preparedBy', currentUser.name);
+    fill('sigName', currentUser.name);
+  }
+  if(currentUser.isRep){
+    fill('primarySales', currentUser.name);
+    if(currentUser.defaultPercent) fill('pct_primary', currentUser.defaultPercent);
+  }
+  recalcCommission(); updateStatuses();
+}
+function isAdmin(){ return !!currentUser && currentUser.role === 'admin'; }
+
+/* ---------- PIN administration ---------- */
+function renderUsers(){
+  const el = $('userList');
+  el.innerHTML = users.map(u=>`
+    <div class="user-item">
+      <div class="info">
+        <div class="nm">${esc(u.name)}</div>
+        <div class="meta">${u.isRep ? 'Autofills as salesperson' : 'Voucher preparer'}${u.defaultPercent ? ' · default ' + esc(u.defaultPercent) + '%' : ''}</div>
+      </div>
+      <span class="badge ${u.role === 'admin' ? 'admin' : 'rep'}">${u.role}</span>
+      <button class="btn btn-ghost btn-sm" onclick="editUser('${u.id}')">Edit</button>
+      <button class="icon-btn" onclick="deleteUser('${u.id}')" title="Remove">×</button>
+    </div>`).join('');
+}
+function resetUserForm(){
+  editingUserId = null;
+  ['uName','uPin','uPin2','uPercent'].forEach(id=>$(id).value='');
+  $('uRole').value = 'rep';
+  $('uAutofill').checked = true;
+  $('uIsRep').checked = false;
+  $('uSaveBtn').textContent = 'Add person';
+  $('uCancelBtn').classList.add('hidden');
+}
+function editUser(id){
+  const u = users.find(x=>x.id===id);
+  if(!u) return;
+  editingUserId = id;
+  $('uName').value = u.name;
+  $('uPin').value = ''; $('uPin2').value = '';
+  $('uRole').value = u.role;
+  $('uPercent').value = u.defaultPercent || '';
+  $('uAutofill').checked = u.autofill !== false;
+  $('uIsRep').checked = !!u.isRep;
+  $('uSaveBtn').textContent = 'Save changes';
+  $('uCancelBtn').classList.remove('hidden');
+  $('uName').focus();
+}
+function validPin(p){ return /^\d{4,8}$/.test(p); }
+
+function saveUser(){
+  if(!isAdmin()){ toast('Only an admin can manage PINs.','bad'); return; }
+  const name = $('uName').value.trim();
+  const pin = $('uPin').value.trim();
+  const pin2 = $('uPin2').value.trim();
+  const role = $('uRole').value;
+
+  if(!name){ toast('Give this person a name.','bad'); return; }
+
+  if(editingUserId){
+    const u = users.find(x=>x.id===editingUserId);
+    if(!u) return;
+    if(pin || pin2){
+      if(!validPin(pin)){ toast('PINs are 4 to 8 digits.','bad'); return; }
+      if(pin !== pin2){ toast('The two PINs do not match.','bad'); return; }
+      const clash = users.find(x=>x.id!==editingUserId && x.pinHash===hashPin(pin));
+      if(clash){ toast('That PIN already belongs to ' + clash.name + '.','bad'); return; }
+      u.pinHash = hashPin(pin);
+    }
+    if(u.role === 'admin' && role !== 'admin' && users.filter(x=>x.role==='admin').length === 1){
+      toast('Keep at least one admin.','bad'); return;
+    }
+    u.name = name; u.role = role;
+    u.defaultPercent = $('uPercent').value.trim();
+    u.autofill = $('uAutofill').checked;
+    u.isRep = $('uIsRep').checked;
+    if(currentUser && currentUser.id === u.id) currentUser = u;
+  } else {
+    if(!validPin(pin)){ toast('PINs are 4 to 8 digits.','bad'); return; }
+    if(pin !== pin2){ toast('The two PINs do not match.','bad'); return; }
+    if(users.find(x=>x.pinHash===hashPin(pin))){ toast('That PIN is already in use.','bad'); return; }
+    users.push({
+      id:'u_' + Date.now().toString(36),
+      name, pinHash: hashPin(pin), role,
+      defaultPercent: $('uPercent').value.trim(),
+      autofill: $('uAutofill').checked,
+      isRep: $('uIsRep').checked
+    });
+  }
+
+  // keep the salesperson roster in step
+  const u2 = editingUserId ? users.find(x=>x.id===editingUserId) : users[users.length-1];
+  if(u2 && u2.isRep && !settings.salespeople.some(n=>n.toLowerCase()===u2.name.toLowerCase())){
+    settings.salespeople.push(u2.name); saveSettings(); refreshDatalists(); renderRoster();
+  }
+
+  saveUsers(); renderUsers(); resetUserForm();
+  $('userChipName').textContent = currentUser.name;
+  toast('Saved.','good');
+}
+function deleteUser(id){
+  if(!isAdmin()){ toast('Only an admin can manage PINs.','bad'); return; }
+  const u = users.find(x=>x.id===id);
+  if(!u) return;
+  if(currentUser && currentUser.id === id){ toast('You cannot remove the PIN you signed in with.','bad'); return; }
+  if(u.role === 'admin' && users.filter(x=>x.role==='admin').length === 1){ toast('Keep at least one admin.','bad'); return; }
+  if(!confirm('Remove ' + u.name + '? Their PIN stops working immediately.')) return;
+  users = users.filter(x=>x.id!==id);
+  saveUsers(); renderUsers();
+}
+function changeMyPin(){
+  const p = $('myPin').value.trim(), p2 = $('myPin2').value.trim();
+  if(!validPin(p)){ toast('PINs are 4 to 8 digits.','bad'); return; }
+  if(p !== p2){ toast('The two PINs do not match.','bad'); return; }
+  const clash = users.find(x=>x.id!==currentUser.id && x.pinHash===hashPin(p));
+  if(clash){ toast('That PIN is already in use.','bad'); return; }
+  const u = users.find(x=>x.id===currentUser.id);
+  u.pinHash = hashPin(p);
+  currentUser = u;
+  saveUsers();
+  $('myPin').value=''; $('myPin2').value='';
+  toast('PIN changed.','good');
+}
+
+let settings = {
+  salespeople:['Dan'],
+  preparers:['Joe Pavliscak'],
+  businesses:[],
+  defaultPreparer:'',
+  defaultPercent:''
+};
+
+let acctStatusVal = '';
+let contactSourceVal = '';
+let coCount = 0;
+let basisEdited = false;
+let hasSignature = false;
+let itemSeq = 0;
+
+const SNIPPETS = [
+  'Merchant upgrading from a legacy POS system.',
+  'Referral from an existing EdgeServ merchant.',
+  'Added stations to an existing EdgeServ install.',
+  'Replaced competitor processing at a lower effective rate.',
+  'New restaurant opening — full install with menu build.',
+  'Renewal / re-signed after previously cancelling.'
+];
+
+/* ---------- utilities ---------- */
+const $ = id => document.getElementById(id);
+const money = n => '$' + (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+function todayISO(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+// Parse YYYY-MM-DD as a local date — never new Date('YYYY-MM-DD') (UTC midnight shift)
+function fmtDate(iso){
+  if(!iso) return '';
+  const p = iso.split('-');
+  if(p.length !== 3) return iso;
+  const d = new Date(+p[0], +p[1]-1, +p[2]);
+  return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear();
+}
+function toast(msg, kind){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>{ t.className = ''; }, 2600);
+}
+
+/* =========================================================
+   Settings / roster
+   ========================================================= */
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(LS.settings);
+    if(raw) settings = Object.assign(settings, JSON.parse(raw));
+  }catch(e){ console.warn('Settings unreadable, using defaults.', e); }
+  refreshDatalists();
+}
+function saveSettings(){
+  try{ localStorage.setItem(LS.settings, JSON.stringify(settings)); }
+  catch(e){ toast('Could not save the roster — browser storage is full or blocked.','bad'); }
+}
+function refreshDatalists(){
+  $('salesList').innerHTML   = settings.salespeople.map(n=>`<option value="${esc(n)}">`).join('');
+  $('preparerList').innerHTML= settings.preparers.map(n=>`<option value="${esc(n)}">`).join('');
+  $('businessList').innerHTML= (settings.businesses||[]).map(n=>`<option value="${esc(n)}">`).join('');
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function openSettings(){
+  renderRoster();
+  $('defaultPreparer').value = settings.defaultPreparer || '';
+  $('defaultPercent').value  = settings.defaultPercent  || '';
+  const us = $('usersSection');
+  if(isAdmin()){ us.classList.remove('hidden'); renderUsers(); resetUserForm(); }
+  else us.classList.add('hidden');
+  $('myPin').value = ''; $('myPin2').value = '';
+  $('settingsModal').classList.remove('hidden');
+}
+function closeSettings(){ $('settingsModal').classList.add('hidden'); }
+
+function renderRoster(){
+  const build = (arr, key, target) => {
+    const el = $(target);
+    if(!arr.length){ el.innerHTML = '<div class="empty">Nobody here yet. Add a name below.</div>'; return; }
+    el.innerHTML = arr.map((n,i)=>
+      `<div class="list-item"><span>${esc(n)}</span>
+       <button class="icon-btn" onclick="removeRoster('${key}',${i})" title="Remove">×</button></div>`).join('');
+  };
+  build(settings.salespeople,'salespeople','salesRosterList');
+  build(settings.preparers,'preparers','prepRosterList');
+}
+function addRoster(key, inputId){
+  const v = $(inputId).value.trim();
+  if(!v) return;
+  if(settings[key].some(n=>n.toLowerCase()===v.toLowerCase())){ toast('That name is already on the list.'); return; }
+  settings[key].push(v);
+  $(inputId).value = '';
+  saveSettings(); renderRoster(); refreshDatalists();
+}
+function removeRoster(key, idx){
+  settings[key].splice(idx,1);
+  saveSettings(); renderRoster(); refreshDatalists();
+}
+function saveSettingsFromModal(){
+  settings.defaultPreparer = $('defaultPreparer').value.trim();
+  settings.defaultPercent  = $('defaultPercent').value.trim();
+  saveSettings(); closeSettings();
+  toast('Roster saved.','good');
+}
+
+/* =========================================================
+   Choice pills
+   ========================================================= */
+function wireChoices(containerId, onPick){
+  const c = $(containerId);
+  c.addEventListener('click', e => {
+    const btn = e.target.closest('.choice');
+    if(!btn) return;
+    c.querySelectorAll('.choice').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    onPick(btn.dataset.val);
+    markDirty();
+  });
+}
+
+function onContactPick(val){
+  contactSourceVal = val;
+  const row = $('sourceDetailRow');
+  if(val === 'Referral'){
+    row.classList.remove('hidden');
+    $('sourceDetailLabel').innerHTML = 'Referral source <span class="req">*</span>';
+    $('sourceDetail').placeholder = 'Who referred them?';
+  } else if(val === 'Other'){
+    row.classList.remove('hidden');
+    $('sourceDetailLabel').innerHTML = 'Please explain <span class="req">*</span>';
+    $('sourceDetail').placeholder = 'How did this lead come in?';
+  } else {
+    row.classList.add('hidden');
+    $('sourceDetail').value = '';
+  }
+}
+
+/* =========================================================
+   Line items
+   ========================================================= */
+function addItem(desc, cost){
+  itemSeq++;
+  const id = 'it' + itemSeq;
+  const div = document.createElement('div');
+  div.className = 'item-row';
+  div.id = id;
+  div.innerHTML =
+    `<input type="text" class="item-desc" placeholder="e.g. EdgeServ POS — 3 stations w/ install" value="${desc?esc(desc):''}">
+     <input type="number" class="item-cost" step="0.01" min="0" placeholder="0.00" value="${cost!=null?cost:''}">
+     <button class="icon-btn" onclick="removeItem('${id}')" title="Remove line">×</button>`;
+  $('itemsContainer').appendChild(div);
+  div.querySelectorAll('input').forEach(i=>i.addEventListener('input', ()=>{ recalcSale(); markDirty(); }));
+}
+function removeItem(id){
+  const el = $(id);
+  if(!el) return;
+  if($('itemsContainer').children.length === 1){ toast('Keep at least one line — clear it instead.'); return; }
+  el.remove(); recalcSale(); markDirty();
+}
+function getItems(){
+  return [...$('itemsContainer').querySelectorAll('.item-row')].map(r=>({
+    desc: r.querySelector('.item-desc').value.trim(),
+    cost: num(r.querySelector('.item-cost').value)
+  })).filter(i => i.desc || i.cost > 0);
+}
+function saleTotal(){ return getItems().reduce((s,i)=>s+i.cost, 0); }
+
+function recalcSale(){
+  const t = saleTotal();
+  $('saleTotal').textContent = money(t);
+  if(!basisEdited) $('commBasis').value = t ? t.toFixed(2) : '';
+  recalcCommission();
+  updateStatuses();
+}
+function resetBasis(){ basisEdited = false; recalcSale(); toast('Basis reset to the sale total.'); }
+
+/* =========================================================
+   Commission blocks
+   ========================================================= */
+function buildCommBlocks(){
+  const people = [
+    {key:'primary', tag:'Primary'},
+    {key:'co1',     tag:'Co-salesperson'},
+    {key:'co2',     tag:'Co-salesperson'}
+  ];
+  $('commBlocks').innerHTML = people.map(p=>`
+    <div class="comm-block" id="cb_${p.key}">
+      <div class="comm-name">
+        <span class="tag">${p.tag}</span>
+        <span class="who" id="cn_${p.key}">—</span>
+      </div>
+      <div class="comm-grid">
+        <div class="fld"><label>Percent</label>
+          <input type="number" id="pct_${p.key}" step="0.01" min="0" placeholder="0" oninput="recalcCommission();markDirty();"></div>
+        <div class="fld"><label>Stipend ($)</label>
+          <input type="number" id="stp_${p.key}" step="0.01" min="0" placeholder="0.00" oninput="recalcCommission();markDirty();"></div>
+        <div class="fld"><label>Other ($)</label>
+          <input type="number" id="oth_${p.key}" step="0.01" min="0" placeholder="0.00" oninput="recalcCommission();markDirty();"></div>
+      </div>
+      <div class="calc-line">
+        <span id="calcnote_${p.key}">Percent of basis: $0.00</span>
+        <span>Line total <b id="rowtot_${p.key}">$0.00</b></span>
+      </div>
+    </div>`).join('');
+}
+
+function commRows(){
+  const names = {
+    primary: $('primarySales').value.trim(),
+    co1: $('co1Sales') ? $('co1Sales').value.trim() : '',
+    co2: $('co2Sales') ? $('co2Sales').value.trim() : ''
+  };
+  const basis = num($('commBasis').value);
+  return ['primary','co1','co2'].map(k=>{
+    const pct = num($('pct_'+k).value);
+    const stp = num($('stp_'+k).value);
+    const oth = num($('oth_'+k).value);
+    const pctAmt = basis * pct / 100;
+    return { key:k, name:names[k], pct, stipend:stp, other:oth, pctAmt, total: pctAmt + stp + oth };
+  });
+}
+
+function recalcCommission(){
+  const rows = commRows();
+  let payout = 0, pctSum = 0;
+  rows.forEach(r=>{
+    const active = r.key === 'primary' || !!r.name || r.total > 0;
+    $('cb_'+r.key).classList.toggle('muted', !active);
+    $('cn_'+r.key).textContent = r.name || (r.key==='primary' ? 'Name this person in section 2' : 'Not used');
+    $('calcnote_'+r.key).textContent = 'Percent of basis: ' + money(r.pctAmt);
+    $('rowtot_'+r.key).textContent = money(r.total);
+    if(active){ payout += r.total; pctSum += r.pct; }
+  });
+  $('payoutTotal').textContent = money(payout);
+
+  const w = $('splitWarn');
+  if(pctSum > 100){
+    w.classList.remove('hide');
+    $('splitWarnText').textContent = 'Percentages add up to ' + pctSum.toFixed(2) + '% across all salespeople. Double-check the split before this goes to a manager.';
+  } else { w.classList.add('hide'); }
+
+  updateStatuses();
+}
+
+function syncCommissionNames(){ recalcCommission(); markDirty(); }
+
+function addCoSalesperson(){
+  if(coCount >= 2){ toast('The voucher holds two co-salespeople.'); return; }
+  coCount++;
+  $('coRow1').style.display = 'grid';
+  if(coCount === 2) $('coRow2Inner').style.display = 'block';
+  $('removeCoBtn').classList.remove('hidden');
+  if(coCount >= 2) $('addCoBtn').classList.add('hidden');
+  markDirty();
+}
+function removeCoSalesperson(){
+  if(coCount === 2){
+    $('co2Sales').value=''; $('pct_co2').value=''; $('stp_co2').value=''; $('oth_co2').value='';
+    $('coRow2Inner').style.display='none'; coCount = 1;
+  } else if(coCount === 1){
+    $('co1Sales').value=''; $('pct_co1').value=''; $('stp_co1').value=''; $('oth_co1').value='';
+    $('coRow1').style.display='none'; coCount = 0;
+    $('removeCoBtn').classList.add('hidden');
+  }
+  $('addCoBtn').classList.remove('hidden');
+  recalcCommission(); markDirty();
+}
+
+/* =========================================================
+   Signature pad
+   ========================================================= */
+let sigCtx, drawing = false;
+function initSignature(){
+  const c = $('sigPad');
+  sigCtx = c.getContext('2d');
+  sizeSignature();
+  window.addEventListener('resize', ()=>{ const d = hasSignature ? c.toDataURL() : null; sizeSignature(); if(d) restoreSig(d); });
+
+  c.addEventListener('mousedown', startDraw);
+  c.addEventListener('mousemove', draw);
+  window.addEventListener('mouseup', endDraw);
+  c.addEventListener('touchstart', startDraw, {passive:false});
+  c.addEventListener('touchmove', draw, {passive:false});
+  c.addEventListener('touchend', endDraw);
+}
+function sizeSignature(){
+  const c = $('sigPad');
+  const r = c.getBoundingClientRect();
+  c.width = Math.max(1, r.width * 2);
+  c.height = Math.max(1, r.height * 2);
+  sigCtx.setTransform(1,0,0,1,0,0);
+  sigCtx.scale(2,2);
+  sigCtx.strokeStyle = '#111'; sigCtx.lineWidth = 2;
+  sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round';
+}
+function restoreSig(dataUrl){
+  const img = new Image();
+  img.onload = ()=>{ const c=$('sigPad'); sigCtx.drawImage(img,0,0,c.width/2,c.height/2); };
+  img.src = dataUrl;
+}
+function sigPos(e){
+  const c = $('sigPad'), r = c.getBoundingClientRect();
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  const y = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: x - r.left, y: y - r.top };
+}
+function startDraw(e){
+  e.preventDefault();
+  drawing = true;
+  const p = sigPos(e);
+  sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y);
+  hasSignature = true;
+  $('sigPlaceholder').classList.add('hide');
+  updateStatuses(); markDirty();
+}
+function draw(e){
+  if(!drawing) return;
+  e.preventDefault();
+  const p = sigPos(e);
+  sigCtx.lineTo(p.x, p.y); sigCtx.stroke();
+}
+function endDraw(){ drawing = false; }
+function clearSignature(){
+  const c = $('sigPad');
+  sigCtx.clearRect(0,0,c.width,c.height);
+  hasSignature = false;
+  $('sigPlaceholder').classList.remove('hide');
+  updateStatuses(); markDirty();
+}
+
+/* =========================================================
+   Status + progress
+   ========================================================= */
+function sectionState(){
+  const items = getItems();
+  return {
+    s1: !!($('vDate').value && $('preparedBy').value.trim() && $('businessName').value.trim() && acctStatusVal),
+    s2: !!$('primarySales').value.trim(),
+    s3: !!(contactSourceVal && (['Referral','Other'].includes(contactSourceVal) ? $('sourceDetail').value.trim() : true)),
+    s4: !!($('dateSold').value && items.some(i=>i.desc && i.cost>0) && $('narrative').value.trim().length >= 20),
+    s5: commRows().some(r=>r.key==='primary' && (r.pct>0 || r.stipend>0 || r.other>0)),
+    s6: !!(hasSignature && $('sigName').value.trim())
+  };
+}
+function updateStatuses(){
+  const s = sectionState();
+  let done = 0;
+  ['s1','s2','s3','s4','s5','s6'].forEach((k,i)=>{
+    const el = $('st'+(i+1));
+    if(!el) return;
+    if(s[k]){ el.className='pill-status st-ok'; el.textContent='Complete'; done++; }
+    else { el.className='pill-status st-todo'; el.textContent='Incomplete'; }
+  });
+  $('progFill').style.width = (done/6*100) + '%';
+  $('progLabel').textContent = done + ' of 6 sections done';
+}
+
+/* =========================================================
+   Validation
+   ========================================================= */
+function validate(){
+  const e = [];
+  const items = getItems();
+  if(!$('vDate').value) e.push('Pick the voucher date.');
+  if(!$('preparedBy').value.trim()) e.push('Say who prepared the voucher.');
+  if(!$('businessName').value.trim()) e.push('Enter the business name.');
+  if(!acctStatusVal) e.push('Mark the account as New, Current, or Returning.');
+  if(!$('primarySales').value.trim()) e.push('Name the primary salesperson.');
+  if(!contactSourceVal) e.push('Choose the initial point of contact.');
+  if(contactSourceVal === 'Referral' && !$('sourceDetail').value.trim()) e.push('Name the referral source.');
+  if(contactSourceVal === 'Other' && !$('sourceDetail').value.trim()) e.push('Explain the "Other" point of contact.');
+  if(!$('dateSold').value) e.push('Enter the date sold.');
+  if(!items.some(i=>i.desc && i.cost>0)) e.push('Add at least one product/service line with a description and a cost.');
+  if($('narrative').value.trim().length < 20) e.push('Write a narrative — at least a sentence describing the sale.');
+  const rows = commRows();
+  const p = rows.find(r=>r.key==='primary');
+  if(!(p.pct>0 || p.stipend>0 || p.other>0)) e.push('Enter a percent, stipend, or other amount for the primary salesperson.');
+  rows.filter(r=>r.key!=='primary').forEach(r=>{
+    if(r.name && r.total === 0) e.push('Co-salesperson "' + r.name + '" has no commission entered.');
+    if(!r.name && r.total > 0) e.push('A co-salesperson amount is entered without a name.');
+  });
+  if(!hasSignature) e.push('Sign the voucher.');
+  if(!$('sigName').value.trim()) e.push('Type your printed name under the signature.');
+  return e;
+}
+function showValidation(errors){
+  const box = $('validationBox');
+  if(!errors.length){ box.classList.add('hidden'); return true; }
+  $('validationList').innerHTML = errors.map(x=>'<li>'+esc(x)+'</li>').join('');
+  box.classList.remove('hidden');
+  box.scrollIntoView({behavior:'smooth', block:'center'});
+  return false;
+}
+
+/* =========================================================
+   Draft persistence
+   ========================================================= */
+let dirtyTimer;
+function markDirty(){
+  clearTimeout(dirtyTimer);
+  dirtyTimer = setTimeout(()=>{ saveDraft(true); }, 700);
+}
+function collect(){
+  return {
+    voucherId: $('voucherId').textContent,
+    vDate: $('vDate').value,
+    preparedBy: $('preparedBy').value.trim(),
+    businessName: $('businessName').value.trim(),
+    acctStatus: acctStatusVal,
+    primarySales: $('primarySales').value.trim(),
+    co1Sales: $('co1Sales').value.trim(),
+    co2Sales: $('co2Sales').value.trim(),
+    coCount,
+    contactSource: contactSourceVal,
+    sourceDetail: $('sourceDetail').value.trim(),
+    dateSold: $('dateSold').value,
+    orderRef: $('orderRef').value.trim(),
+    items: [...$('itemsContainer').querySelectorAll('.item-row')].map(r=>({
+      desc: r.querySelector('.item-desc').value,
+      cost: r.querySelector('.item-cost').value
+    })),
+    narrative: $('narrative').value,
+    basis: $('commBasis').value,
+    basisEdited,
+    comm: ['primary','co1','co2'].reduce((o,k)=>{
+      o[k] = { pct:$('pct_'+k).value, stp:$('stp_'+k).value, oth:$('oth_'+k).value }; return o;
+    },{}),
+    irisNotes: $('irisNotes').value,
+    sigName: $('sigName').value.trim(),
+    sigDate: $('sigDate').value,
+    fillable: $('fillableApproval').checked,
+    signature: hasSignature ? $('sigPad').toDataURL('image/png') : null,
+    savedAt: new Date().toISOString()
+  };
+}
+function saveDraft(silent){
+  try{
+    localStorage.setItem(LS.draft, JSON.stringify(collect()));
+    const n = new Date();
+    $('autosaveNote').textContent = 'Draft saved ' + String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+    if(!silent) toast('Draft saved.','good');
+  }catch(err){
+    $('autosaveNote').textContent = 'Draft not saving — storage blocked';
+    if(!silent) toast('Could not save the draft.','bad');
+  }
+}
+function loadDraft(){
+  let d;
+  try{ d = JSON.parse(localStorage.getItem(LS.draft) || 'null'); }catch(e){ return false; }
+  if(!d) return false;
+  apply(d);
+  return true;
+}
+function apply(d){
+  $('voucherId').textContent = d.voucherId || newVoucherId();
+  $('vDate').value = d.vDate || '';
+  $('preparedBy').value = d.preparedBy || '';
+  $('businessName').value = d.businessName || '';
+  setChoice('acctStatus', d.acctStatus); acctStatusVal = d.acctStatus || '';
+  $('primarySales').value = d.primarySales || '';
+
+  coCount = 0; $('coRow1').style.display='none'; $('coRow2Inner').style.display='none';
+  $('addCoBtn').classList.remove('hidden'); $('removeCoBtn').classList.add('hidden');
+  for(let i=0;i<(d.coCount||0);i++) addCoSalesperson();
+  $('co1Sales').value = d.co1Sales || '';
+  $('co2Sales').value = d.co2Sales || '';
+
+  setChoice('contactSource', d.contactSource);
+  contactSourceVal = d.contactSource || '';
+  onContactPick(contactSourceVal);
+  $('sourceDetail').value = d.sourceDetail || '';
+
+  $('dateSold').value = d.dateSold || '';
+  $('orderRef').value = d.orderRef || '';
+  $('itemsContainer').innerHTML = '';
+  (d.items && d.items.length ? d.items : [{desc:'',cost:''}]).forEach(i=>addItem(i.desc, i.cost));
+  $('narrative').value = d.narrative || '';
+  basisEdited = !!d.basisEdited;
+  $('commBasis').value = d.basis || '';
+  ['primary','co1','co2'].forEach(k=>{
+    const c = (d.comm && d.comm[k]) || {};
+    $('pct_'+k).value = c.pct || ''; $('stp_'+k).value = c.stp || ''; $('oth_'+k).value = c.oth || '';
+  });
+  $('irisNotes').value = d.irisNotes || '';
+  $('sigName').value = d.sigName || '';
+  $('sigDate').value = d.sigDate || '';
+  $('fillableApproval').checked = d.fillable !== false;
+
+  clearSignature();
+  if(d.signature){ hasSignature = true; $('sigPlaceholder').classList.add('hide'); restoreSig(d.signature); }
+
+  recalcSale(); updateNarrativeCount();
+}
+function setChoice(containerId, val){
+  const c = $(containerId);
+  c.querySelectorAll('.choice').forEach(b=>b.classList.toggle('on', b.dataset.val === val));
+}
+
+function newVoucherId(){
+  const n = new Date();
+  return 'CV-' + n.getFullYear() + String(n.getMonth()+1).padStart(2,'0') + String(n.getDate()).padStart(2,'0')
+       + '-' + String(n.getHours()).padStart(2,'0') + String(n.getMinutes()).padStart(2,'0');
+}
+function newVoucher(){
+  if(!confirm('Start a fresh voucher? The current draft will be cleared.')) return;
+  localStorage.removeItem(LS.draft);
+  resetForm();
+  toast('New voucher started.','good');
+}
+function resetForm(){
+  $('voucherId').textContent = newVoucherId();
+  ['vDate','businessName','primarySales','co1Sales','co2Sales','sourceDetail','dateSold','orderRef',
+   'narrative','commBasis','irisNotes','sigName'].forEach(id=>{ if($(id)) $(id).value=''; });
+  ['primary','co1','co2'].forEach(k=>{ $('pct_'+k).value=''; $('stp_'+k).value=''; $('oth_'+k).value=''; });
+  acctStatusVal=''; contactSourceVal=''; basisEdited=false; coCount=0;
+  setChoice('acctStatus',''); setChoice('contactSource','');
+  $('sourceDetailRow').classList.add('hidden');
+  $('coRow1').style.display='none'; $('coRow2Inner').style.display='none';
+  $('addCoBtn').classList.remove('hidden'); $('removeCoBtn').classList.add('hidden');
+  $('itemsContainer').innerHTML=''; addItem();
+  $('validationBox').classList.add('hidden');
+  clearSignature();
+  $('vDate').value = todayISO();
+  $('sigDate').value = todayISO();
+  $('preparedBy').value = settings.defaultPreparer || '';
+  if(settings.defaultPercent) $('pct_primary').value = settings.defaultPercent;
+  recalcSale(); updateNarrativeCount();
+}
+
+/* =========================================================
+   History
+   ========================================================= */
+function getHistory(){
+  try{ return JSON.parse(localStorage.getItem(LS.history) || '[]'); }catch(e){ return []; }
+}
+function pushHistory(){
+  const h = getHistory();
+  const d = collect();
+  h.unshift(d);
+  try{ localStorage.setItem(LS.history, JSON.stringify(h.slice(0,25))); }catch(e){ /* quota — skip silently */ }
+  const b = $('businessName').value.trim();
+  if(b && !(settings.businesses||[]).includes(b)){
+    settings.businesses = (settings.businesses||[]).concat(b).slice(-60);
+    saveSettings(); refreshDatalists();
+  }
+}
+function openHistory(){
+  const h = getHistory();
+  const el = $('historyList');
+  if(!h.length){ el.innerHTML = '<div class="empty">No vouchers yet. Generate one and it will show up here.</div>'; }
+  else {
+    el.innerHTML = h.map((d,i)=>`
+      <div class="hist-item" onclick="loadFromHistory(${i})">
+        <div class="t">${esc(d.businessName || 'Untitled')} — ${esc(d.voucherId||'')}</div>
+        <div class="m">${esc(d.primarySales||'')} · sold ${esc(fmtDate(d.dateSold))} · prepared by ${esc(d.preparedBy||'')}</div>
+      </div>`).join('');
+  }
+  $('historyModal').classList.remove('hidden');
+}
+function closeHistory(){ $('historyModal').classList.add('hidden'); }
+function loadFromHistory(i){
+  const h = getHistory();
+  if(!h[i]) return;
+  if(!confirm('Load this voucher? It replaces what is on screen.')) return;
+  apply(h[i]);
+  closeHistory();
+  toast('Voucher loaded.','good');
+}
+function clearHistory(){
+  if(!confirm('Delete all saved vouchers from this browser?')) return;
+  localStorage.removeItem(LS.history);
+  openHistory();
+}
+
+/* =========================================================
+   Narrative helpers
+   ========================================================= */
+function updateNarrativeCount(){
+  const n = $('narrative').value.trim().length;
+  $('narrativeCount').textContent = n + ' character' + (n===1?'':'s') + (n < 20 ? ' — a bit more detail, please' : '');
+}
+function buildSnippets(){
+  $('snippets').innerHTML = SNIPPETS.map((s,i)=>`<button type="button" class="snip" onclick="addSnippet(${i})">${esc(s)}</button>`).join('');
+}
+function addSnippet(i){
+  const t = $('narrative');
+  const s = SNIPPETS[i];
+  t.value = t.value.trim() ? t.value.trim() + ' ' + s : s;
+  t.focus();
+  updateNarrativeCount(); updateStatuses(); markDirty();
+}
+
+/* =========================================================
+   Email summary
+   ========================================================= */
+function summaryText(){
+  const rows = commRows().filter(r=>r.key==='primary' || r.name || r.total>0);
+  const L = [];
+  L.push('SALES COMMISSION VOUCHER — ' + $('voucherId').textContent);
+  L.push('Business: ' + $('businessName').value.trim() + '  (' + (acctStatusVal||'—') + ')');
+  L.push('Prepared by: ' + $('preparedBy').value.trim() + '   Date: ' + fmtDate($('vDate').value));
+  L.push('Primary salesperson: ' + $('primarySales').value.trim());
+  const cos = [$('co1Sales').value.trim(), $('co2Sales').value.trim()].filter(Boolean);
+  if(cos.length) L.push('Co-salesperson(s): ' + cos.join(', '));
+  L.push('Point of contact: ' + (contactSourceVal||'—') + ($('sourceDetail').value.trim() ? ' — ' + $('sourceDetail').value.trim() : ''));
+  L.push('');
+  L.push('Date sold: ' + fmtDate($('dateSold').value) + ($('orderRef').value.trim() ? '   Ref: ' + $('orderRef').value.trim() : ''));
+  getItems().forEach(i => L.push('  • ' + i.desc + ' — ' + money(i.cost)));
+  L.push('Total sale cost: ' + money(saleTotal()));
+  L.push('');
+  L.push('Narrative: ' + $('narrative').value.trim());
+  L.push('');
+  L.push('Projected commission (basis ' + money(num($('commBasis').value)) + '):');
+  rows.forEach(r=>{
+    L.push('  ' + (r.name || '—') + ' — ' + (r.pct?r.pct+'% (' + money(r.pctAmt) + ')':'no percent')
+      + (r.stipend?', stipend ' + money(r.stipend):'')
+      + (r.other?', other ' + money(r.other):'')
+      + '  =  ' + money(r.total));
+  });
+  L.push('Total projected payout: ' + $('payoutTotal').textContent);
+  return L.join('\n');
+}
+function copySummary(){
+  const t = summaryText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(()=>toast('Summary copied — paste it into your email.','good'))
+      .catch(()=>fallbackCopy(t));
+  } else fallbackCopy(t);
+}
+function fallbackCopy(t){
+  const ta = document.createElement('textarea');
+  ta.value = t; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('Summary copied.','good'); }
+  catch(e){ toast('Copy failed — select the text manually.','bad'); }
+  ta.remove();
+}
+
+/* =========================================================
+   PDF
+   ========================================================= */
+const M = 42;              // page margin (pt)
+const PW = 612, PH = 792;  // letter
+const RIGHT = PW - M;
+
+function printVoucher(){ generatePDF(true); }
+
+function generatePDF(forPrint){
+  const errors = validate();
+  if(!showValidation(errors)){ toast('A few things still need filling in.','bad'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:'letter' });
+  const acro = [];   // fillable fields queued for after layout
+
+  let y = M;
+
+  /* ---- Header band ---- */
+  doc.setFillColor(37,99,235);
+  doc.rect(0,0,PW,6,'F');
+
+  y = 56;
+  doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20,30,50);
+  doc.text('CARD SYSTEMS', M, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(110,120,140);
+  doc.text('I N C O R P O R A T E D', M + 1, y + 11);
+  doc.text('Payment Solutions That Empower Your Business', M + 1, y + 21);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(37,99,235);
+  doc.text($('voucherId').textContent, RIGHT, y - 4, {align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,120,140);
+  doc.text('Generated ' + fmtDate(todayISO()), RIGHT, y + 8, {align:'right'});
+
+  y += 38;
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(20,30,50);
+  doc.text('Sales Commission Voucher and Approval', PW/2, y, {align:'center'});
+  y += 10;
+  doc.setDrawColor(37,99,235); doc.setLineWidth(1);
+  doc.line(M, y, RIGHT, y);
+  y += 26;
+
+  /* ---- Basics ---- */
+  const half = (RIGHT - M - 18) / 2;
+  fld(doc,'Date:', fmtDate($('vDate').value), M, y, half);
+  fld(doc,'Voucher prepared by:', $('preparedBy').value.trim(), M + half + 18, y, half);
+  y += 26;
+
+  fld(doc,'Business Name:', $('businessName').value.trim(), M, y, 300);
+  const bx = M + 314;
+  ['New','Current','Returning'].forEach((s,i)=>{
+    const x = bx + i * 86;
+    box(doc, x, y - 8, acctStatusVal === s);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(50,60,80);
+    doc.text(s, x + 14, y);
+  });
+  y += 26;
+
+  fld(doc,'Primary salesperson:', $('primarySales').value.trim(), M, y, RIGHT - M);
+  y += 26;
+  const co1 = $('co1Sales').value.trim(), co2 = $('co2Sales').value.trim();
+  if(co1 || co2){
+    fld(doc,'Co-Salesperson:', co1 || '—', M, y, half);
+    if(co2) fld(doc,'Co-Salesperson:', co2, M + half + 18, y, half);
+    y += 26;
+  }
+
+  y += 8;
+  /* ---- Point of contact ---- */
+  sectionRule(doc, 'Initial point of contact', y); y += 20;
+  const opts = ['Incoming phone call','Telemarketing','Email','Referral','Other'];
+  let cx = M;
+  doc.setFontSize(9);
+  opts.forEach(o=>{
+    const w = doc.getTextWidth(o) + 30;
+    if(cx + w > RIGHT){ cx = M; y += 18; }
+    box(doc, cx, y - 8, contactSourceVal === o);
+    doc.setFont('helvetica','normal'); doc.setTextColor(50,60,80); doc.setFontSize(9);
+    doc.text(o, cx + 14, y);
+    cx += w;
+  });
+  y += 22;
+  if($('sourceDetail').value.trim()){
+    fld(doc, contactSourceVal === 'Referral' ? 'Source:' : 'Explanation:', $('sourceDetail').value.trim(), M, y, RIGHT - M);
+    y += 26;
+  }
+
+  y += 6;
+  /* ---- Narrative ---- */
+  sectionRule(doc, 'Narrative', y); y += 16;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(30,40,60);
+  const nLines = doc.splitTextToSize($('narrative').value.trim(), RIGHT - M - 20);
+  const nH = Math.max(48, nLines.length * 13 + 16);
+  doc.setDrawColor(215,220,232); doc.setLineWidth(.7);
+  doc.roundedRect(M, y, RIGHT - M, nH, 4, 4);
+  doc.text(nLines, M + 10, y + 17);
+  y += nH + 22;
+
+  /* ---- Sale detail ---- */
+  sectionRule(doc, 'The sale', y); y += 18;
+  fld(doc,'Date sold:', fmtDate($('dateSold').value), M, y, 160);
+  fld(doc,'Total cost:', money(saleTotal()), M + 178, y, 150);
+  if($('orderRef').value.trim()) fld(doc,'Reference:', $('orderRef').value.trim(), M + 346, y, RIGHT - M - 346);
+  y += 20;
+
+  doc.autoTable({
+    startY: y,
+    head: [['Product / Service','Cost']],
+    body: getItems().map(i=>[i.desc, money(i.cost)]),
+    foot: [['Total', money(saleTotal())]],
+    theme: 'grid',
+    styles:{ font:'helvetica', fontSize:9, cellPadding:5, textColor:[35,45,65], lineColor:[220,225,235] },
+    headStyles:{ fillColor:[37,99,235], textColor:255, fontStyle:'bold', fontSize:9 },
+    footStyles:{ fillColor:[241,245,250], textColor:[20,30,50], fontStyle:'bold' },
+    columnStyles:{ 1:{ halign:'right', cellWidth:110 } },
+    margin:{ left:M, right:M }
+  });
+  y = doc.lastAutoTable.finalY + 22;
+
+  /* ---- Commission ---- */
+  y = ensureRoom(doc, y, 150);
+  sectionRule(doc, 'Projected commission', y); y += 16;
+  const basis = num($('commBasis').value);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(110,120,140);
+  doc.text('Percent amounts calculated on a commission basis of ' + money(basis) + '.', M, y + 2);
+  y += 12;
+
+  const cRows = commRows().filter(r => r.key === 'primary' || r.name || r.total > 0);
+  doc.autoTable({
+    startY: y,
+    head: [['Salesperson','Role','Percent','Percent amount','Stipend','Other','Total']],
+    body: cRows.map(r=>[
+      r.name || '—',
+      r.key === 'primary' ? 'Primary' : 'Co-sales',
+      r.pct ? r.pct + '%' : '—',
+      r.pct ? money(r.pctAmt) : '—',
+      r.stipend ? money(r.stipend) : '—',
+      r.other ? money(r.other) : '—',
+      money(r.total)
+    ]),
+    foot: [['','','','','','Total projected', money(cRows.reduce((s,r)=>s+r.total,0))]],
+    theme:'grid',
+    styles:{ font:'helvetica', fontSize:8.5, cellPadding:5, textColor:[35,45,65], lineColor:[220,225,235] },
+    headStyles:{ fillColor:[37,99,235], textColor:255, fontStyle:'bold', fontSize:8.5 },
+    footStyles:{ fillColor:[241,245,250], textColor:[20,30,50], fontStyle:'bold' },
+    columnStyles:{ 2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'} },
+    margin:{ left:M, right:M }
+  });
+  y = doc.lastAutoTable.finalY + 26;
+
+  /* ---- Signatures ---- */
+  y = ensureRoom(doc, y, 190);
+  sectionRule(doc, 'Signatures and approval', y); y += 24;
+
+  // Employee
+  if(hasSignature){
+    try{ doc.addImage($('sigPad').toDataURL('image/png'), 'PNG', M + 4, y - 34, 190, 42); }
+    catch(e){ /* image failed — the ruled line below still prints */ }
+  }
+  doc.setDrawColor(120,130,150); doc.setLineWidth(.7);
+  doc.line(M, y + 10, M + 250, y + 10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,120,140);
+  doc.text('Employee Signature', M, y + 22);
+  doc.setFontSize(9); doc.setTextColor(30,40,60);
+  doc.text($('sigName').value.trim(), M + 132, y + 22);
+  fld(doc,'Date:', fmtDate($('sigDate').value || todayISO()), M + 290, y + 8, RIGHT - M - 290);
+  y += 50;
+
+  const fillable = $('fillableApproval').checked;
+
+  // Manager
+  approvalLine(doc, 'Manager Signature', M, y, 250, fillable, 'mgr_signature', acro);
+  approvalLine(doc, 'Mgr Review Date', M + 270, y, 120, fillable, 'mgr_date', acro);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(50,60,80);
+  doc.text('Approved:', M + 410, y + 10);
+  box(doc, M + 462, y + 2, false); doc.text('Y', M + 476, y + 10);
+  box(doc, M + 492, y + 2, false); doc.text('N', M + 506, y + 10);
+  y += 44;
+
+  // Executive
+  approvalLine(doc, 'Executive Approval', M, y, 250, fillable, 'exec_signature', acro);
+  approvalLine(doc, 'Approval Date', M + 270, y, 160, fillable, 'exec_date', acro);
+  y += 34;
+
+  /* ---- Footer ---- */
+  footer(doc);
+
+  /* ---- IRIS notes page ---- */
+  const notes = $('irisNotes').value.trim();
+  if(notes){
+    doc.addPage();
+    doc.setFillColor(37,99,235); doc.rect(0,0,PW,6,'F');
+    let ny = 60;
+    doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(20,30,50);
+    doc.text('IRIS Notes — attachment', M, ny);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(110,120,140);
+    doc.text($('voucherId').textContent + '  ·  ' + $('businessName').value.trim(), M, ny + 13);
+    ny += 26;
+    doc.setDrawColor(37,99,235); doc.setLineWidth(1); doc.line(M, ny, RIGHT, ny);
+    ny += 22;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(30,40,60);
+    const lines = doc.splitTextToSize(notes, RIGHT - M);
+    lines.forEach(line=>{
+      if(ny > PH - 60){ doc.addPage(); ny = 60; doc.setFontSize(9.5); doc.setTextColor(30,40,60); }
+      doc.text(line, M, ny); ny += 13;
+    });
+    footer(doc);
+  }
+
+  /* ---- Fillable approval fields ---- */
+  if(fillable && acro.length) addAcroFields(doc, acro);
+
+  /* ---- Page numbers ---- */
+  const total = doc.internal.getNumberOfPages();
+  for(let p=1; p<=total; p++){
+    doc.setPage(p);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(150,158,175);
+    doc.text('Page ' + p + ' of ' + total, RIGHT, PH - 26, {align:'right'});
+  }
+
+  const safe = $('businessName').value.trim().replace(/[^\w\s-]/g,'').replace(/\s+/g,'_').slice(0,40);
+  const fname = 'Commission_Voucher_' + (safe || 'Voucher') + '_' + $('voucherId').textContent + '.pdf';
+
+  pushHistory();
+
+  if(forPrint){
+    try{
+      doc.autoPrint();
+      const url = doc.output('bloburl');
+      const w = window.open(url, '_blank');
+      if(!w){ doc.save(fname); toast('Pop-up blocked — the PDF downloaded instead.','bad'); }
+      else toast('Print dialog opening.','good');
+    }catch(e){ doc.save(fname); toast('Printing failed — downloaded the PDF instead.','bad'); }
+  } else {
+    doc.save(fname);
+    toast('Voucher PDF downloaded.','good');
+  }
+}
+
+/* ---- PDF drawing helpers ---- */
+function fld(doc, label, value, x, y, w){
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(90,100,120);
+  doc.text(label, x, y);
+  const lw = doc.getTextWidth(label) + 5;
+  doc.setDrawColor(200,206,220); doc.setLineWidth(.6);
+  doc.line(x + lw, y + 3, x + w, y + 3);
+  doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(20,30,50);
+  const val = String(value == null ? '' : value);
+  const maxW = w - lw - 4;
+  let out = val;
+  while(out && doc.getTextWidth(out) > maxW) out = out.slice(0, -1);
+  doc.text(out, x + lw + 2, y);
+}
+function box(doc, x, y, checked){
+  doc.setDrawColor(120,130,150); doc.setLineWidth(.7);
+  doc.rect(x, y, 10, 10);
+  if(checked){
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(37,99,235);
+    doc.text('X', x + 2.4, y + 8);
+  }
+}
+function sectionRule(doc, label, y){
+  doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(37,99,235);
+  const t = label.toUpperCase();
+  doc.text(t, M, y);
+  const w = doc.getTextWidth(t);
+  doc.setDrawColor(220,226,238); doc.setLineWidth(.7);
+  doc.line(M + w + 8, y - 3, RIGHT, y - 3);
+}
+function approvalLine(doc, label, x, y, w, fillable, name, acro){
+  doc.setDrawColor(120,130,150); doc.setLineWidth(.7);
+  doc.line(x, y + 10, x + w, y + 10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,120,140);
+  doc.text(label, x, y + 22);
+  if(fillable) acro.push({ name, page: doc.internal.getCurrentPageInfo().pageNumber, rect:[x + 2, y - 6, w - 4, 15] });
+}
+function addAcroFields(doc, acro){
+  try{
+    const TF = window.jspdf.AcroFormTextField || (window.jspdf.AcroForm && window.jspdf.AcroForm.TextField);
+    if(!TF) return;
+    const current = doc.internal.getCurrentPageInfo().pageNumber;
+    acro.forEach(f=>{
+      doc.setPage(f.page);
+      const t = new TF();
+      t.fieldName = f.name;
+      t.Rect = f.rect;
+      t.fontSize = 10;
+      t.maxFontSize = 10;
+      doc.addField(t);
+    });
+    doc.setPage(current);
+  }catch(e){ console.warn('Fillable fields unavailable in this build.', e); }
+}
+function ensureRoom(doc, y, needed){
+  if(y + needed > PH - 60){ footer(doc); doc.addPage(); doc.setFillColor(37,99,235); doc.rect(0,0,PW,6,'F'); return 60; }
+  return y;
+}
+function footer(doc){
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(150,158,175);
+  doc.text('Card Systems Incorporated  ·  Sales Commission Voucher', M, PH - 26);
+}
+
+/* =========================================================
+   Init
+   ========================================================= */
+let appStarted = false;
+
+function startApp(){
+  if(appStarted) return;
+  appStarted = true;
+
+  loadSettings();
+  buildCommBlocks();
+  buildSnippets();
+  initSignature();
+
+  wireChoices('acctStatus', v => { acctStatusVal = v; updateStatuses(); });
+  wireChoices('contactSource', v => { onContactPick(v); updateStatuses(); });
+
+  // live wiring
+  ['vDate','preparedBy','businessName','primarySales','sourceDetail','dateSold','orderRef',
+   'sigName','sigDate','irisNotes'].forEach(id=>{
+    $(id).addEventListener('input', ()=>{ updateStatuses(); markDirty(); });
+  });
+  $('narrative').addEventListener('input', ()=>{ updateNarrativeCount(); updateStatuses(); markDirty(); });
+  $('commBasis').addEventListener('input', markDirty);
+  $('fillableApproval').addEventListener('change', markDirty);
+
+  // co-salesperson fields exist in the DOM from the start
+  ['co1Sales','co2Sales'].forEach(id=>$(id).addEventListener('input', ()=>{ updateStatuses(); markDirty(); }));
+
+  if(!loadDraft()){
+    resetForm();
+  } else {
+    updateStatuses();
+    $('autosaveNote').textContent = 'Draft restored';
+  }
+}
+
+function boot(){
+  loadSettings();
+  loadUsers();
+
+  // lock screen wiring
+  $('keypad').addEventListener('click', e=>{
+    const b = e.target.closest('.key');
+    if(b) pinKey(b.dataset.k);
+  });
+  document.addEventListener('keydown', e=>{
+    if(!document.body.classList.contains('locked')) return;
+    if(/^\d$/.test(e.key)){ pinKey(e.key); e.preventDefault(); }
+    else if(e.key === 'Backspace'){ pinKey('back'); e.preventDefault(); }
+    else if(e.key === 'Enter'){ submitPin(); e.preventDefault(); }
+    else if(e.key === 'Escape'){ pinKey('clear'); }
+  });
+  renderPinDots();
+
+  // app-wide shortcuts
+  document.addEventListener('keydown', e=>{
+    if(document.body.classList.contains('locked')) return;
+    if(e.key === 'Escape'){ closeSettings(); closeHistory(); }
+    if((e.ctrlKey||e.metaKey) && e.key === 's'){ e.preventDefault(); saveDraft(false); }
+    if((e.ctrlKey||e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l'){ e.preventDefault(); lockApp(); }
+  });
+
+  // restore an unlocked session in this tab
+  let sid = null;
+  try{ sid = sessionStorage.getItem(SESSION_KEY); }catch(e){}
+  const u = sid ? users.find(x=>x.id===sid) : null;
+  if(u){ currentUser = u; unlockApp(); }
+  else { setPinMsg(''); }
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
